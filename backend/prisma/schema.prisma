@@ -1,0 +1,57 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Batch {
+  id        String     @id // "B1" or "B2"
+  name      String
+  squads    Squad[]
+  employees Employee[]
+}
+
+model Squad {
+  id        String     @id // "B1-S1", "B2-S3", etc.
+  name      String
+  batchId   String
+  batch     Batch      @relation(fields: [batchId], references: [id])
+  employees Employee[]
+}
+
+model Employee {
+  id       String    @id // "EMP001", "EMP050", etc.
+  name     String
+  squadId  String
+  squad    Squad     @relation(fields: [squadId], references: [id])
+  batchId  String
+  batch    Batch     @relation(fields: [batchId], references: [id])
+  role     String    @default("EMPLOYEE") // EMPLOYEE | ADMIN
+  bookings Booking[]
+}
+
+model Seat {
+  id         Int       @id @default(autoincrement())
+  seatNumber Int       @unique // 1–50
+  type       String    // ASSIGNED (1–40) | BUFFER (41–50)
+  bookings   Booking[]
+}
+
+model Booking {
+  id           String   @id @default(uuid())
+  employeeId   String
+  employee     Employee @relation(fields: [employeeId], references: [id])
+  seatId       Int
+  seat         Seat     @relation(fields: [seatId], references: [id])
+  date         String   // YYYY-MM-DD
+  seatCategory String   // ASSIGNED | BUFFER | TEMP_BUFFER | FLOATER
+  status       String   @default("ACTIVE") // ACTIVE | RELEASED
+  createdAt    DateTime @default(now())
+
+  @@index([employeeId, date])
+  @@index([seatId, date])
+  @@index([date, status])
+}
